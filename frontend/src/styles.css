@@ -1,0 +1,115 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --app-bg: #f6f8fc;
+  --paper: #ffffff;
+  --paper-border: #e7ebf3;
+  --text-strong: #121926;
+  --text-muted: #667085;
+  --accent: #205cf2;
+  --accent-soft: #e8efff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--text-strong);
+  background:
+    radial-gradient(1200px 600px at 10% -20%, #dfe8ff 0%, transparent 55%),
+    radial-gradient(1000px 700px at 100% 0%, #dff5f0 0%, transparent 45%),
+    var(--app-bg);
+}
+
+.brand-shell {
+  border: 1px solid var(--paper-border);
+  background: linear-gradient(180deg, #ffffff, #f9fbff);
+}
+
+.brand-shell .ant-menu-item {
+  border-radius: 12px !important;
+  margin-inline: 0 !important;
+  margin-block: 4px !important;
+  width: 100% !important;
+}
+
+.brand-shell .ant-menu-item-selected {
+  background: var(--accent-soft) !important;
+  color: var(--accent) !important;
+  font-weight: 600;
+}
+
+.brand-shell .ant-menu-item .ant-menu-item-icon {
+  font-size: 16px;
+}
+
+.page-shell {
+  border: 1px solid var(--paper-border);
+  background: var(--paper);
+}
+
+.page-title {
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.page-desc {
+  margin: 0.5rem 0 0;
+  color: var(--text-muted);
+}
+
+.agent-card {
+  border: 1px solid var(--paper-border);
+  background: linear-gradient(180deg, #ffffff, #fafcff);
+  border-radius: 20px;
+  box-shadow: 0 8px 30px rgba(16, 24, 40, 0.05);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.agent-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 35px rgba(16, 24, 40, 0.08);
+}
+
+.chat-scroll {
+  min-height: 440px;
+  max-height: 58vh;
+  overflow-y: auto;
+}
+
+.chat-bubble {
+  max-width: min(80%, 720px);
+  border-radius: 18px;
+  padding: 12px 14px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.chat-bubble-user {
+  background: #1d4ed8;
+  color: #ffffff;
+}
+
+.chat-bubble-assistant {
+  background: #f1f5ff;
+  color: #1f2a44;
+  border: 1px solid #dfe7ff;
+}
+
+.chat-bubble-tool {
+  background: #eefaf7;
+  color: #0f513a;
+  border: 1px solid #c4efe1;
+}
