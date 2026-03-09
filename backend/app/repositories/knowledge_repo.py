@@ -41,6 +41,36 @@ class KnowledgeRepository:
         self.db.refresh(binding)
         return binding
 
+    def replace_agent_kbs(self, agent_id: str, kb_ids: list[str]) -> list[AgentKnowledgeBase]:
+        normalized_ids = sorted(set(kb_ids))
+        delete_stmt = delete(AgentKnowledgeBase).where(AgentKnowledgeBase.agent_id == agent_id)
+        if normalized_ids:
+            delete_stmt = delete_stmt.where(AgentKnowledgeBase.knowledge_base_id.notin_(normalized_ids))
+        self.db.execute(delete_stmt)
+
+        if not normalized_ids:
+            self.db.commit()
+            return []
+
+        stmt = select(AgentKnowledgeBase).where(
+            AgentKnowledgeBase.agent_id == agent_id,
+            AgentKnowledgeBase.knowledge_base_id.in_(normalized_ids),
+        )
+        existing = self.db.scalars(stmt).all()
+        existing_ids = {item.knowledge_base_id for item in existing}
+
+        for kb_id in normalized_ids:
+            if kb_id in existing_ids:
+                continue
+            self.db.add(AgentKnowledgeBase(agent_id=agent_id, knowledge_base_id=kb_id))
+
+        self.db.commit()
+        stmt = select(AgentKnowledgeBase).where(
+            AgentKnowledgeBase.agent_id == agent_id,
+            AgentKnowledgeBase.knowledge_base_id.in_(normalized_ids),
+        )
+        return list(self.db.scalars(stmt).all())
+
     def list_agent_kb_ids(self, agent_id: str) -> list[str]:
         stmt = select(AgentKnowledgeBase.knowledge_base_id).where(AgentKnowledgeBase.agent_id == agent_id)
         return list(self.db.scalars(stmt).all())

@@ -20,7 +20,7 @@ def get_db() -> Generator[Session, None, None]:
 
 
 def init_db() -> None:
-    from app.models import agent, conversation, eval, knowledge, run_log, tool  # noqa: F401
+    from app.models import agent, conversation, eval, knowledge, model_provider, run_log, tool, workflow  # noqa: F401
     from app.models.base import Base
 
     Base.metadata.create_all(bind=engine)

@@ -8,6 +8,8 @@ from app.schemas.knowledge import (
     KnowledgeBaseRead,
     KnowledgeBindResponse,
     KnowledgeDocumentRead,
+    KnowledgeReplaceRequest,
+    KnowledgeReplaceResponse,
     RetrieveRequest,
     RetrieveResponse,
 )
@@ -90,5 +92,15 @@ def bind_agent_knowledge(agent_id: str, knowledge_base_id: str, db: Session = De
     try:
         service.bind_agent_kb(agent_id, knowledge_base_id)
         return KnowledgeBindResponse(agent_id=agent_id, knowledge_base_id=knowledge_base_id, bound=True)
+    except ServiceError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+
+
+@router.put("/agents/{agent_id}/knowledge", response_model=KnowledgeReplaceResponse)
+def replace_agent_knowledge(agent_id: str, payload: KnowledgeReplaceRequest, db: Session = Depends(get_db)):
+    service = KnowledgeService(db)
+    try:
+        bases = service.replace_agent_kbs(agent_id, payload.knowledge_base_ids)
+        return KnowledgeReplaceResponse(agent_id=agent_id, knowledge_base_ids=[item.id for item in bases])
     except ServiceError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc

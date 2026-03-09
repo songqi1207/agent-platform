@@ -1,9 +1,10 @@
-import { Button, Card, Form, Input, Select, Space, Table, Typography, message } from "antd";
+import { Button, Card, Form, Grid, Input, Select, Space, Table, Typography, message } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useEffect, useState } from "react";
 
 import { listAgents } from "../api/agent";
 import { PageHeader } from "../components/PageHeader";
+import { useI18n } from "../i18n";
 import {
   createEvalDataset,
   getEvalResults,
@@ -20,6 +21,8 @@ interface DatasetFormValues {
 }
 
 export function EvalPage() {
+  const screens = Grid.useBreakpoint();
+  const { t } = useI18n();
   const [datasetForm] = Form.useForm<DatasetFormValues>();
   const [datasets, setDatasets] = useState<EvalDatasetItem[]>([]);
   const [agents, setAgents] = useState<Array<{ id: string; name: string }>>([]);
@@ -45,7 +48,7 @@ export function EvalPage() {
       const raw = values.cases_json?.trim();
       cases = raw ? JSON.parse(raw) : [];
     } catch {
-      message.error("cases_json must be a valid JSON array");
+      message.error(t("eval.invalidCases"));
       return;
     }
     await createEvalDataset({
@@ -53,14 +56,14 @@ export function EvalPage() {
       description: values.description,
       cases,
     });
-    message.success("Dataset created");
+    message.success(t("eval.datasetCreated"));
     datasetForm.resetFields();
     loadData();
   };
 
   const onRun = async () => {
     if (!selectedDataset || !selectedAgent) {
-      message.error("Select dataset and agent");
+      message.error(t("eval.selectDatasetAndAgent"));
       return;
     }
     setRunning(true);
@@ -71,75 +74,105 @@ export function EvalPage() {
       });
       const details = await getEvalResults(run.task_id);
       setResult(details);
-      message.success(`Evaluation done. Avg score: ${details.average_score}`);
+      message.success(t("eval.runDone", { score: details.average_score }));
     } finally {
       setRunning(false);
     }
   };
 
   const columns: ColumnsType<EvalResultResponse["items"][number]> = [
-    { title: "Case", dataIndex: "case_id", key: "case_id", width: 80 },
-    { title: "Question", dataIndex: "question", key: "question", width: 260 },
-    { title: "Score", dataIndex: "score", key: "score", width: 100 },
-    { title: "Reason", dataIndex: "reason", key: "reason", width: 300 },
-    { title: "Answer", dataIndex: "answer", key: "answer" },
+    { title: t("eval.case"), dataIndex: "case_id", key: "case_id", width: 80 },
+    { title: t("eval.question"), dataIndex: "question", key: "question", width: 260 },
+    { title: t("eval.score"), dataIndex: "score", key: "score", width: 100 },
+    { title: t("eval.reason"), dataIndex: "reason", key: "reason", width: 300 },
+    { title: t("eval.answer"), dataIndex: "answer", key: "answer" },
   ];
 
   return (
     <Space direction="vertical" size={16} style={{ width: "100%" }}>
-      <PageHeader title="Evaluation" description="Create datasets and run batch quality checks for agents." />
+      <PageHeader title={t("eval.title")} description={t("eval.description")} />
 
-      <Card title="Create Evaluation Dataset" className="rounded-2xl">
+      <Card title={t("eval.createTitle")} className="rounded-2xl">
         <Form layout="vertical" form={datasetForm}>
-          <Form.Item name="name" label="Name" rules={[{ required: true, message: "Name is required" }]}>
-            <Input placeholder="support_eval_v1" />
+          <Form.Item name="name" label={t("common.name")} rules={[{ required: true, message: t("agentEdit.nameRequired") }]}>
+            <Input placeholder={t("eval.datasetNamePlaceholder")} />
           </Form.Item>
-          <Form.Item name="description" label="Description">
-            <Input placeholder="basic qa quality test" />
+          <Form.Item name="description" label={t("common.description")}>
+            <Input placeholder={t("eval.datasetDescriptionPlaceholder")} />
           </Form.Item>
           <Form.Item
             name="cases_json"
-            label="Cases (JSON array)"
-            tooltip='Example: [{"question":"what time is it","expected_answer":"contains time","reference_keywords":["time","now"]}]'
+            label={t("eval.casesLabel")}
+            tooltip={t("eval.casesTooltip")}
           >
             <Input.TextArea rows={6} />
           </Form.Item>
-          <Button type="primary" onClick={onCreateDataset}>
-            Create Dataset
+          <Button type="primary" onClick={onCreateDataset} block={!screens.md}>
+            {t("eval.createDataset")}
           </Button>
         </Form>
       </Card>
 
-      <Card title="Run Evaluation" className="rounded-2xl">
-        <Space wrap>
+      <Card title={t("eval.runTitle")} className="rounded-2xl">
+        <Space direction={!screens.md ? "vertical" : "horizontal"} align={!screens.md ? "stretch" : "center"} wrap={screens.md}>
           <Select
-            placeholder="Select dataset"
-            style={{ width: 260 }}
+            placeholder={t("eval.selectDataset")}
+            style={{ width: screens.md ? 260 : "100%" }}
             value={selectedDataset}
             onChange={setSelectedDataset}
             options={datasets.map((d) => ({ label: d.name, value: d.id }))}
           />
           <Select
-            placeholder="Select agent"
-            style={{ width: 260 }}
+            placeholder={t("eval.selectAgent")}
+            style={{ width: screens.md ? 260 : "100%" }}
             value={selectedAgent}
             onChange={setSelectedAgent}
             options={agents.map((a) => ({ label: a.name, value: a.id }))}
           />
-          <Button type="primary" loading={running} onClick={onRun}>
-            Run
+          <Button type="primary" loading={running} onClick={onRun} block={!screens.md}>
+            {t("common.run")}
           </Button>
         </Space>
         {result ? (
           <Typography.Paragraph style={{ marginTop: 12 }}>
-            Task: {result.task_id} | Status: {result.status} | Average: {result.average_score}
+            {t("eval.task")}: {result.task_id} | {t("common.status")}:{" "}
+            {result.status === "success" ? t("common.success") : result.status} | {t("eval.average")}:{" "}
+            {result.average_score}
           </Typography.Paragraph>
         ) : null}
       </Card>
 
-      <Card title="Evaluation Results" className="rounded-2xl">
-        <Table rowKey="case_id" columns={columns} dataSource={result?.items || []} />
-      </Card>
+      {screens.md ? (
+        <Card title={t("eval.resultsTitle")} className="table-shell rounded-2xl">
+          <Table rowKey="case_id" columns={columns} dataSource={result?.items || []} scroll={{ x: 920 }} />
+        </Card>
+      ) : (
+        <Card title={t("eval.resultsTitle")} className="rounded-2xl">
+          <div className="grid gap-4">
+            {(result?.items || []).map((item) => (
+              <Card key={item.case_id} size="small" className="rounded-2xl">
+                <Space direction="vertical" size={8} style={{ width: "100%" }}>
+                  <Typography.Text strong>
+                    {t("eval.case")}: {item.case_id}
+                  </Typography.Text>
+                  <Typography.Paragraph style={{ marginBottom: 0 }}>
+                    <strong>{t("eval.question")}:</strong> {item.question}
+                  </Typography.Paragraph>
+                  <Typography.Text>
+                    <strong>{t("eval.score")}:</strong> {item.score}
+                  </Typography.Text>
+                  <Typography.Paragraph style={{ marginBottom: 0 }}>
+                    <strong>{t("eval.reason")}:</strong> {item.reason}
+                  </Typography.Paragraph>
+                  <Typography.Paragraph style={{ marginBottom: 0 }}>
+                    <strong>{t("eval.answer")}:</strong> {item.answer}
+                  </Typography.Paragraph>
+                </Space>
+              </Card>
+            ))}
+          </div>
+        </Card>
+      )}
     </Space>
   );
 }

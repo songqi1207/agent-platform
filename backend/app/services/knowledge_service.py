@@ -44,6 +44,20 @@ class KnowledgeService:
             raise NotFoundError(f"Knowledge base not found: {kb_id}")
         return self.repo.bind_agent_kb(agent_id, kb_id)
 
+    def replace_agent_kbs(self, agent_id: str, kb_ids: list[str]):
+        agent = self.agent_repo.get_by_id(agent_id)
+        if not agent:
+            raise NotFoundError(f"Agent not found: {agent_id}")
+
+        normalized_ids = sorted(set(kb_ids))
+        for kb_id in normalized_ids:
+            kb = self.repo.get_base(kb_id)
+            if not kb:
+                raise NotFoundError(f"Knowledge base not found: {kb_id}")
+
+        self.repo.replace_agent_kbs(agent_id, normalized_ids)
+        return self.repo.list_agent_kbs(agent_id)
+
     def upload_document(self, *, knowledge_base_id: str, filename: str, file_bytes: bytes):
         kb = self.repo.get_base(knowledge_base_id)
         if not kb:

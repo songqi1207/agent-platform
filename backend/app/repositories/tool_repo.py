@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.models.tool import AgentTool, Tool
@@ -10,6 +10,14 @@ class ToolRepository:
 
     def create(self, payload: dict) -> Tool:
         tool = Tool(**payload)
+        self.db.add(tool)
+        self.db.commit()
+        self.db.refresh(tool)
+        return tool
+
+    def update(self, tool: Tool, payload: dict) -> Tool:
+        for key, value in payload.items():
+            setattr(tool, key, value)
         self.db.add(tool)
         self.db.commit()
         self.db.refresh(tool)
@@ -38,6 +46,30 @@ class ToolRepository:
         self.db.commit()
         self.db.refresh(binding)
         return binding
+
+    def replace_agent_tools(self, agent_id: str, tool_ids: list[int]) -> list[AgentTool]:
+        normalized_ids = sorted(set(tool_ids))
+        delete_stmt = delete(AgentTool).where(AgentTool.agent_id == agent_id)
+        if normalized_ids:
+            delete_stmt = delete_stmt.where(AgentTool.tool_id.notin_(normalized_ids))
+        self.db.execute(delete_stmt)
+
+        if not normalized_ids:
+            self.db.commit()
+            return []
+
+        stmt = select(AgentTool).where(AgentTool.agent_id == agent_id, AgentTool.tool_id.in_(normalized_ids))
+        existing = self.db.scalars(stmt).all()
+        existing_ids = {item.tool_id for item in existing}
+
+        for tool_id in normalized_ids:
+            if tool_id in existing_ids:
+                continue
+            self.db.add(AgentTool(agent_id=agent_id, tool_id=tool_id))
+
+        self.db.commit()
+        stmt = select(AgentTool).where(AgentTool.agent_id == agent_id, AgentTool.tool_id.in_(normalized_ids))
+        return list(self.db.scalars(stmt).all())
 
     def list_agent_tools(self, agent_id: str) -> list[Tool]:
         stmt = (

@@ -12,13 +12,19 @@ router = APIRouter(prefix="/agents", tags=["agents"])
 @router.post("", response_model=AgentRead)
 def create_agent(payload: AgentCreate, db: Session = Depends(get_db)):
     service = AgentService(db)
-    return service.create_agent(payload)
+    try:
+        return service.create_agent(payload)
+    except ServiceError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
 
 
 @router.get("", response_model=list[AgentRead])
 def list_agents(db: Session = Depends(get_db)):
     service = AgentService(db)
-    return service.list_agents()
+    try:
+        return service.list_agents()
+    except ServiceError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
 
 
 @router.get("/{agent_id}", response_model=AgentRead)
@@ -52,4 +58,3 @@ def publish_agent(agent_id: str, db: Session = Depends(get_db)):
         )
     except ServiceError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
-

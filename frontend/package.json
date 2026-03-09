@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@xyflow/react": "^12.8.4",
     "@ant-design/icons": "^5.6.1",
     "antd": "^5.24.1",
     "axios": "^1.8.1",

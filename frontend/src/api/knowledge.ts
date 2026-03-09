@@ -1,4 +1,4 @@
-import { http } from "./http";
+﻿import { http } from "./http";
 
 export interface KnowledgeBaseItem {
   id: string;
@@ -16,6 +16,13 @@ export interface KnowledgeDocumentItem {
   status: string;
   created_at: string;
   updated_at: string;
+}
+
+export interface RetrievalItem {
+  chunk_id: number;
+  document_id: string;
+  score: number;
+  text: string;
 }
 
 export async function listKnowledgeBases() {
@@ -57,7 +64,25 @@ export async function indexKnowledgeDocument(docId: string) {
   return data;
 }
 
+export async function retrieveKnowledge(payload: {
+  query: string;
+  agent_id?: string;
+  knowledge_base_ids?: string[];
+  top_k?: number;
+}) {
+  const { data } = await http.post<{ query: string; items: RetrievalItem[] }>("/knowledge/retrieve", payload);
+  return data;
+}
+
 export async function bindKnowledgeBase(agentId: string, knowledgeBaseId: string) {
   const { data } = await http.post(`/agents/${agentId}/knowledge/${knowledgeBaseId}/bind`);
   return data;
 }
+
+export async function replaceAgentKnowledgeBases(agentId: string, knowledgeBaseIds: string[]) {
+  const { data } = await http.put(`/agents/${agentId}/knowledge`, {
+    knowledge_base_ids: knowledgeBaseIds,
+  });
+  return data;
+}
+

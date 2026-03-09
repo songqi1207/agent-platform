@@ -22,7 +22,7 @@ class ChatService:
         self.tool_service = ToolService(db)
         self.run_log_service = RunLogService(db)
         self.knowledge_service = KnowledgeService(db)
-        self.llm_service = LLMService()
+        self.llm_service = LLMService(db)
 
     def complete(self, payload: ChatCompletionRequest) -> ChatCompletionResponse:
         request_id = str(uuid.uuid4())

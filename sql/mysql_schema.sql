@@ -29,11 +29,50 @@ CREATE TABLE IF NOT EXISTS tools (
   created_at DATETIME NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS model_providers (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  provider_key VARCHAR(64) NOT NULL UNIQUE,
+  display_name VARCHAR(128) NOT NULL,
+  provider_type VARCHAR(64) NOT NULL,
+  description TEXT NOT NULL,
+  api_base VARCHAR(512) NOT NULL,
+  api_key TEXT NOT NULL,
+  enabled TINYINT(1) NOT NULL DEFAULT 0,
+  capabilities_json JSON NOT NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS knowledge_bases (
   id VARCHAR(36) PRIMARY KEY,
   name VARCHAR(128) NOT NULL UNIQUE,
   description TEXT NOT NULL,
   created_at DATETIME NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS workflows (
+  id VARCHAR(36) PRIMARY KEY,
+  name VARCHAR(128) NOT NULL,
+  description TEXT NOT NULL,
+  status VARCHAR(20) NOT NULL,
+  version INT NOT NULL DEFAULT 1,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS workflow_versions (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  workflow_id VARCHAR(36) NOT NULL,
+  version INT NOT NULL,
+  name VARCHAR(128) NOT NULL,
+  description TEXT NOT NULL,
+  graph_json JSON NOT NULL,
+  input_schema_json JSON NOT NULL,
+  created_at DATETIME NOT NULL,
+  UNIQUE KEY uq_workflow_versions_workflow_version (workflow_id, version),
+  KEY idx_workflow_versions_workflow_id (workflow_id),
+  CONSTRAINT fk_workflow_versions_workflow_id FOREIGN KEY (workflow_id) REFERENCES workflows (id)
+    ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS eval_datasets (
@@ -136,6 +175,76 @@ CREATE TABLE IF NOT EXISTS knowledge_chunks (
     ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS workflow_nodes (
+  id VARCHAR(64) PRIMARY KEY,
+  workflow_id VARCHAR(36) NOT NULL,
+  node_type VARCHAR(32) NOT NULL,
+  node_name VARCHAR(128) NOT NULL,
+  position_x INT NOT NULL DEFAULT 0,
+  position_y INT NOT NULL DEFAULT 0,
+  config_json JSON NOT NULL,
+  created_at DATETIME NOT NULL,
+  KEY idx_workflow_nodes_workflow_id (workflow_id),
+  CONSTRAINT fk_workflow_nodes_workflow_id FOREIGN KEY (workflow_id) REFERENCES workflows (id)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS provider_models (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  provider_id INT NOT NULL,
+  model_name VARCHAR(128) NOT NULL,
+  label VARCHAR(128) NOT NULL,
+  model_type VARCHAR(32) NOT NULL,
+  enabled TINYINT(1) NOT NULL DEFAULT 1,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  UNIQUE KEY uq_provider_model (provider_id, model_name, model_type),
+  KEY idx_provider_models_provider_id (provider_id),
+  CONSTRAINT fk_provider_models_provider_id FOREIGN KEY (provider_id) REFERENCES model_providers (id)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS workflow_edges (
+  id VARCHAR(64) PRIMARY KEY,
+  workflow_id VARCHAR(36) NOT NULL,
+  source_node_id VARCHAR(64) NOT NULL,
+  target_node_id VARCHAR(64) NOT NULL,
+  source_handle VARCHAR(64) NOT NULL DEFAULT '',
+  target_handle VARCHAR(64) NOT NULL DEFAULT '',
+  condition_json JSON NOT NULL,
+  KEY idx_workflow_edges_workflow_id (workflow_id),
+  CONSTRAINT fk_workflow_edges_workflow_id FOREIGN KEY (workflow_id) REFERENCES workflows (id)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS workflow_runs (
+  id VARCHAR(36) PRIMARY KEY,
+  workflow_id VARCHAR(36) NOT NULL,
+  input_json JSON NOT NULL,
+  output_json JSON NOT NULL,
+  status VARCHAR(20) NOT NULL,
+  error_message TEXT NOT NULL,
+  started_at DATETIME NOT NULL,
+  finished_at DATETIME NULL,
+  KEY idx_workflow_runs_workflow_id (workflow_id),
+  CONSTRAINT fk_workflow_runs_workflow_id FOREIGN KEY (workflow_id) REFERENCES workflows (id)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS workflow_run_steps (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  run_id VARCHAR(36) NOT NULL,
+  node_id VARCHAR(64) NOT NULL,
+  input_json JSON NOT NULL,
+  output_json JSON NOT NULL,
+  status VARCHAR(20) NOT NULL,
+  latency_ms INT NOT NULL DEFAULT 0,
+  error_message TEXT NOT NULL,
+  KEY idx_workflow_run_steps_run_id (run_id),
+  CONSTRAINT fk_workflow_run_steps_run_id FOREIGN KEY (run_id) REFERENCES workflow_runs (id)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS eval_cases (
   id INT AUTO_INCREMENT PRIMARY KEY,
   dataset_id VARCHAR(36) NOT NULL,
@@ -208,4 +317,3 @@ CREATE TABLE IF NOT EXISTS run_logs (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;
-

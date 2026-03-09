@@ -1,4 +1,4 @@
-import { Badge, Button, Card, Collapse, Input, Space, Tag, Timeline, Typography } from "antd";
+import { Badge, Button, Card, Collapse, Grid, Input, Space, Tag, Timeline, Typography } from "antd";
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 
@@ -8,6 +8,7 @@ import { getRunLog, type RunLogItem } from "../api/log";
 import { listAgentKnowledgeBases } from "../api/knowledge";
 import { listAgentTools } from "../api/tool";
 import { PageHeader } from "../components/PageHeader";
+import { useI18n } from "../i18n";
 import type { AgentItem } from "../types/agent";
 import type { ChatMessage } from "../types/chat";
 
@@ -17,6 +18,8 @@ function genSessionId() {
 
 export function PlaygroundPage() {
   const { agentId } = useParams();
+  const screens = Grid.useBreakpoint();
+  const { t } = useI18n();
   const [agent, setAgent] = useState<AgentItem | null>(null);
   const [sessionId, setSessionId] = useState(genSessionId());
   const [input, setInput] = useState("");
@@ -77,7 +80,7 @@ export function PlaygroundPage() {
 
   return (
     <div>
-      <PageHeader title="Playground" description="Debug chat, tools and RAG execution trace." />
+      <PageHeader title={t("playground.title")} description={t("playground.description")} />
 
       <div className="grid gap-4 xl:grid-cols-[320px_minmax(0,1fr)]">
         <Card className="rounded-3xl">
@@ -87,21 +90,33 @@ export function PlaygroundPage() {
                 {agent.name}
               </Typography.Title>
               <Typography.Paragraph style={{ marginBottom: 0, color: "var(--text-muted)" }}>
-                {agent.description || "No description"}
+                {agent.description || t("common.noDescription")}
               </Typography.Paragraph>
-              <Tag>Model: {agent.model_name}</Tag>
-              <Tag>Temperature: {agent.temperature}</Tag>
-              <Tag color={agent.use_rag ? "blue" : "default"}>RAG {agent.use_rag ? "ON" : "OFF"}</Tag>
-              <Tag color={agent.allow_tools ? "cyan" : "default"}>
-                Tools {agent.allow_tools ? "ON" : "OFF"}
+              <Tag>
+                {t("agents.model")}: {agent.model_name}
               </Tag>
-              <Tag>Bound Tools: {boundToolCount}</Tag>
-              <Tag>Bound Knowledge: {boundKbCount}</Tag>
-              <Typography.Text code>session_id: {sessionId}</Typography.Text>
-              <Button onClick={onNewSession}>New Session</Button>
+              <Tag>
+                {t("playground.temperature")}: {agent.temperature}
+              </Tag>
+              <Tag color={agent.use_rag ? "blue" : "default"}>
+                {t("agents.rag")} {agent.use_rag ? t("common.on") : t("common.off")}
+              </Tag>
+              <Tag color={agent.allow_tools ? "cyan" : "default"}>
+                {t("agents.tools")} {agent.allow_tools ? t("common.on") : t("common.off")}
+              </Tag>
+              <Tag>
+                {t("playground.boundTools")}: {boundToolCount}
+              </Tag>
+              <Tag>
+                {t("playground.boundKnowledge")}: {boundKbCount}
+              </Tag>
+              <Typography.Text code>
+                {t("playground.sessionId")}: {sessionId}
+              </Typography.Text>
+              <Button onClick={onNewSession}>{t("playground.newSession")}</Button>
             </Space>
           ) : (
-            "Loading..."
+            t("common.loading")
           )}
         </Card>
 
@@ -117,20 +132,26 @@ export function PlaygroundPage() {
 
               return (
                 <div key={item.id} className={isUser ? "text-right" : "text-left"}>
-                  <div className="mb-1 text-xs text-slate-500">{item.role}</div>
+                  <div className="mb-1 text-xs text-slate-500">
+                    {item.role === "user"
+                      ? t("common.user")
+                      : item.role === "assistant"
+                        ? t("common.assistant")
+                        : t("common.tool")}
+                  </div>
                   <div className={bubbleClass}>{item.content}</div>
                 </div>
               );
             })}
           </div>
 
-          <Space.Compact style={{ width: "100%" }}>
+          <div className="chat-input-row">
             <Input
               size="large"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Try: what time is it / search AI Agent / answer with knowledge base"
-              className="!rounded-l-full"
+              placeholder={t("playground.inputPlaceholder")}
+              className="chat-input-field"
               onPressEnter={onSend}
             />
             <Button
@@ -139,43 +160,50 @@ export function PlaygroundPage() {
               loading={sending}
               disabled={!canSend}
               onClick={onSend}
-              className="!rounded-r-full !px-6"
+              className="!px-6"
+              block={!screens.md}
             >
-              Send
+              {t("playground.send")}
             </Button>
-          </Space.Compact>
+          </div>
 
           <Collapse
             className="mt-4 rounded-2xl"
             items={[
               {
                 key: "trace",
-                label: "Execution Trace",
+                label: t("playground.executionTrace"),
                 children: (
                   <Timeline
                     items={[
                       {
                         color: "blue",
-                        children: `session=${sessionId}`,
+                        children: `${t("playground.sessionId")}: ${sessionId}`,
                       },
                       {
                         color: agent?.use_rag ? "blue" : "gray",
-                        children: `RAG chunks: ${lastRunLog?.rag_context_json?.length ?? 0}`,
+                        children: `${t("playground.ragChunks")}: ${lastRunLog?.rag_context_json?.length ?? 0}`,
                       },
                       {
                         color: agent?.allow_tools ? "cyan" : "gray",
-                        children: `Tool calls: ${lastRunLog?.tool_trace_json?.length ?? 0}`,
+                        children: `${t("playground.toolCalls")}: ${lastRunLog?.tool_trace_json?.length ?? 0}`,
                       },
                       {
                         color: lastRunLog?.status === "success" ? "green" : "red",
                         children: (
                           <span>
-                            status=
+                            {t("common.status")}=
                             <Badge
                               status={lastRunLog?.status === "success" ? "success" : "error"}
-                              text={lastRunLog?.status || "unknown"}
+                              text={
+                                lastRunLog?.status === "success"
+                                  ? t("common.success")
+                                  : lastRunLog?.status === "error"
+                                    ? t("common.error")
+                                    : t("common.unknown")
+                              }
                             />
-                            , latency={lastRunLog?.latency_ms ?? 0}ms
+                            , {t("playground.latency")}={lastRunLog?.latency_ms ?? 0}ms
                           </span>
                         ),
                       },
@@ -185,17 +213,17 @@ export function PlaygroundPage() {
               },
               {
                 key: "details",
-                label: "Tool and Retrieval Details",
+                label: t("playground.detailPanel"),
                 children: (
                   <div className="space-y-3">
                     <div>
-                      <Typography.Text strong>Tool Trace</Typography.Text>
+                      <Typography.Text strong>{t("playground.toolTrace")}</Typography.Text>
                       <pre className="mt-2 overflow-auto rounded-xl bg-slate-900 p-3 text-xs text-slate-100">
                         {JSON.stringify(lastRunLog?.tool_trace_json ?? [], null, 2)}
                       </pre>
                     </div>
                     <div>
-                      <Typography.Text strong>RAG Context</Typography.Text>
+                      <Typography.Text strong>{t("playground.ragContext")}</Typography.Text>
                       <pre className="mt-2 overflow-auto rounded-xl bg-slate-900 p-3 text-xs text-slate-100">
                         {JSON.stringify(lastRunLog?.rag_context_json ?? [], null, 2)}
                       </pre>
@@ -210,4 +238,3 @@ export function PlaygroundPage() {
     </div>
   );
 }
-

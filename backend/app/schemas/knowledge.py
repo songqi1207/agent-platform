@@ -36,6 +36,15 @@ class KnowledgeBindResponse(BaseModel):
     bound: bool
 
 
+class KnowledgeReplaceRequest(BaseModel):
+    knowledge_base_ids: list[str] = Field(default_factory=list)
+
+
+class KnowledgeReplaceResponse(BaseModel):
+    agent_id: str
+    knowledge_base_ids: list[str]
+
+
 class IndexDocumentResponse(BaseModel):
     document_id: str
     status: str
@@ -59,4 +68,3 @@ class RetrieveItem(BaseModel):
 class RetrieveResponse(BaseModel):
     query: str
     items: list[RetrieveItem]
-

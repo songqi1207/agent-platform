@@ -12,8 +12,9 @@ Mini Agent Platform is a simplified "Mini Dify" style project with:
 ## Project Structure
 
 ```text
-backend/    FastAPI + SQLAlchemy
+backend/    FastAPI + MYSQL
 frontend/   React + Vite + Ant Design + Tailwind CSS
+config/     External environment files
 docs/       Architecture, API, and run guides
 ```
 
@@ -21,11 +22,11 @@ docs/       Architecture, API, and run guides
 
 ### Backend
 
-```bash
-python3 -m venv .venv
+```powershell
+python -m venv .venv
 source .venv/bin/activate
 cd backend
-../.venv/bin/python -m pip install -r requirements.txt -i https://mirrors.aliyun.com/pypi/simple/
+python -m pip install -r requirements.txt -i https://mirrors.aliyun.com/pypi/simple/
 uvicorn app.main:app --reload --port 8000
 ```
 
@@ -45,10 +46,16 @@ npm run dev
 
 ## Environment Variables
 
-See [backend/.env.example](C:/code/python/AI/agent-platform/backend/.env.example).
+Environment files are now managed outside app directories in [config/README.md](C:/code/python/AI/agent-platform/config/README.md).
 
-Core variables:
+Recommended local file:
 
+- `config/.env.local`
+
+Common variables:
+
+- `APP_NAME`
+- `APP_ENV`
 - `DATABASE_URL`
 - `DATA_DIR`
 - `RAG_CHUNK_SIZE`
@@ -56,6 +63,13 @@ Core variables:
 - `LLM_PROVIDER`
 - `LLM_API_BASE`
 - `LLM_API_KEY`
+- `VITE_API_BASE_URL`
+
+Example files:
+
+- [.env.example](C:/code/python/AI/agent-platform/config/.env.example)
+- [.env.local.example](C:/code/python/AI/agent-platform/config/.env.local.example)
+- [config/README.md](C:/code/python/AI/agent-platform/config/README.md)
 
 ## Documentation
 

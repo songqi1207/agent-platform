@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 
 import { listAgents } from "../api/agent";
 import { PageHeader } from "../components/PageHeader";
+import { useI18n } from "../i18n";
 import { listKnowledgeBases } from "../api/knowledge";
 import { listRunLogs } from "../api/log";
 import { listTools } from "../api/tool";
@@ -16,6 +17,7 @@ interface Stats {
 }
 
 export function DashboardPage() {
+  const { t } = useI18n();
   const [stats, setStats] = useState<Stats>({
     agentCount: 0,
     publishedCount: 0,
@@ -45,33 +47,33 @@ export function DashboardPage() {
   return (
     <div>
       <PageHeader
-        title="Platform Overview"
-        description="Track agent, tool, knowledge and call metrics in one place."
+        title={t("dashboard.title")}
+        description={t("dashboard.description")}
       />
       <Row gutter={[16, 16]}>
         <Col xs={24} sm={12} md={8} lg={6}>
           <Card className="rounded-2xl">
-            <Statistic title="Agents" value={stats.agentCount} />
+            <Statistic title={t("dashboard.agentCount")} value={stats.agentCount} />
           </Card>
         </Col>
         <Col xs={24} sm={12} md={8} lg={6}>
           <Card className="rounded-2xl">
-            <Statistic title="Published Agents" value={stats.publishedCount} />
+            <Statistic title={t("dashboard.publishedCount")} value={stats.publishedCount} />
           </Card>
         </Col>
         <Col xs={24} sm={12} md={8} lg={6}>
           <Card className="rounded-2xl">
-            <Statistic title="Tools" value={stats.toolCount} />
+            <Statistic title={t("dashboard.toolCount")} value={stats.toolCount} />
           </Card>
         </Col>
         <Col xs={24} sm={12} md={8} lg={6}>
           <Card className="rounded-2xl">
-            <Statistic title="Knowledge Bases" value={stats.knowledgeCount} />
+            <Statistic title={t("dashboard.knowledgeCount")} value={stats.knowledgeCount} />
           </Card>
         </Col>
         <Col xs={24} sm={12} md={8} lg={6}>
           <Card className="rounded-2xl">
-            <Statistic title="Recent Calls" value={stats.recentCalls} />
+            <Statistic title={t("dashboard.recentCalls")} value={stats.recentCalls} />
           </Card>
         </Col>
       </Row>

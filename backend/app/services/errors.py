@@ -17,3 +17,6 @@ class ConflictError(ServiceError):
 class BadRequestError(ServiceError):
     status_code = 400
 
+
+class DatabaseError(ServiceError):
+    status_code = 500

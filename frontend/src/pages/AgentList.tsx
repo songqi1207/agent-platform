@@ -6,6 +6,7 @@ import { listAgents, publishAgent } from "../api/agent";
 import { listAgentKnowledgeBases } from "../api/knowledge";
 import { listAgentTools } from "../api/tool";
 import { PageHeader } from "../components/PageHeader";
+import { useI18n } from "../i18n";
 import type { AgentItem } from "../types/agent";
 
 type AgentMeta = {
@@ -15,6 +16,7 @@ type AgentMeta = {
 
 export function AgentListPage() {
   const navigate = useNavigate();
+  const { t, locale } = useI18n();
   const [rows, setRows] = useState<AgentItem[]>([]);
   const [meta, setMeta] = useState<Record<string, AgentMeta>>({});
   const [loading, setLoading] = useState(false);
@@ -45,18 +47,18 @@ export function AgentListPage() {
 
   const onPublish = async (id: string) => {
     await publishAgent(id);
-    message.success("Agent published");
+    message.success(t("agents.publishSuccess"));
     loadData();
   };
 
   return (
     <div>
       <PageHeader
-        title="Agent Management"
-        description="Create, configure and publish your intelligent agent applications."
+        title={t("agents.title")}
+        description={t("agents.description")}
         extra={
           <Button type="primary" size="large" onClick={() => navigate("/agents/new")}>
-            New Agent
+            {t("agents.newAgent")}
           </Button>
         }
       />
@@ -79,33 +81,39 @@ export function AgentListPage() {
                     {agent.name}
                   </Typography.Title>
                   <Typography.Text style={{ color: "var(--text-muted)" }}>
-                    {agent.description || "No description"}
+                    {agent.description || t("common.noDescription")}
                   </Typography.Text>
                 </div>
                 <Tag color={agent.status === "published" ? "green" : "gold"}>
-                  {agent.status === "published" ? "Published" : "Draft"}
+                  {agent.status === "published" ? t("common.published") : t("common.draft")}
                 </Tag>
               </div>
 
               <Space size={[8, 8]} wrap className="mb-3">
-                <Tag>Model: {agent.model_name}</Tag>
-                <Tag color={agent.use_rag ? "blue" : "default"}>RAG: {agent.use_rag ? "ON" : "OFF"}</Tag>
-                <Tag color={agent.allow_tools ? "cyan" : "default"}>
-                  Tools: {meta[agent.id]?.toolCount ?? 0}
+                <Tag>
+                  {t("agents.model")}: {agent.model_name}
                 </Tag>
-                <Tag>Knowledge: {meta[agent.id]?.kbCount ?? 0}</Tag>
+                <Tag color={agent.use_rag ? "blue" : "default"}>
+                  {t("agents.rag")}: {agent.use_rag ? t("common.on") : t("common.off")}
+                </Tag>
+                <Tag color={agent.allow_tools ? "cyan" : "default"}>
+                  {t("agents.tools")}: {meta[agent.id]?.toolCount ?? 0}
+                </Tag>
+                <Tag>
+                  {t("agents.knowledge")}: {meta[agent.id]?.kbCount ?? 0}
+                </Tag>
               </Space>
 
               <Typography.Paragraph style={{ marginBottom: 12, color: "var(--text-muted)" }}>
-                Updated: {new Date(agent.updated_at).toLocaleString()}
+                {t("common.updatedAt")}: {new Date(agent.updated_at).toLocaleString(locale)}
               </Typography.Paragraph>
 
               <Space wrap>
-                <Button onClick={() => navigate(`/agents/${agent.id}/edit`)}>Edit</Button>
+                <Button onClick={() => navigate(`/agents/${agent.id}/edit`)}>{t("common.edit")}</Button>
                 <Button type="primary" onClick={() => onPublish(agent.id)}>
-                  Publish
+                  {t("common.publish")}
                 </Button>
-                <Button onClick={() => navigate(`/playground/${agent.id}`)}>Playground</Button>
+                <Button onClick={() => navigate(`/playground/${agent.id}`)}>{t("common.playground")}</Button>
               </Space>
             </div>
           ))}
@@ -114,4 +122,3 @@ export function AgentListPage() {
     </div>
   );
 }
-

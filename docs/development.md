@@ -8,20 +8,12 @@
 
 ## Backend Setup
 
-```bash
-cd backend
-python -m venv .venv
-.venv/bin/pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
-```
-
-Windows PowerShell example:
-
 ```powershell
-cd backend
 python -m venv .venv
-.\.venv\Scripts\pip install -r requirements.txt
-.\.venv\Scripts\uvicorn app.main:app --reload --port 8000
+.\.venv\Scripts\activate
+cd backend
+python -m pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
 ```
 
 ## Frontend Setup
@@ -36,9 +28,16 @@ npm run dev
 
 Copy and customize:
 
-```bash
-cp backend/.env.example backend/.env
+```powershell
+Copy-Item config\.env.local.example config\.env.local
 ```
+
+Runtime loading:
+
+- Backend auto-loads `config/.env`, then `config/.env.local`.
+- Frontend Vite reads env files from `config/` via `envDir`.
+- Recommended local workflow is to maintain only `config/.env.local`.
+- Optional override for backend file path: `BACKEND_ENV_FILE`.
 
 Important variables:
 
@@ -47,6 +46,7 @@ Important variables:
 - `LLM_PROVIDER`: `mock` or `openai_compatible`.
 - `LLM_API_BASE`: remote compatible API base.
 - `LLM_API_KEY`: remote API key.
+- `VITE_API_BASE_URL`: frontend API base URL.
 
 ## Common Workflows
 
@@ -93,4 +93,3 @@ Important variables:
 
 - Agent must have a published version.
 - Dataset must contain at least one case.
-
